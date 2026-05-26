@@ -107,14 +107,18 @@ powershell -ExecutionPolicy Bypass -File scripts/inject-class-traits.ps1
 
 After running `setup-injectors.bat`:
 
-1. Start the HTTP server:
+1. Launch the app directly (file-first):
+   - Double-click `index.html` in File Explorer, or
+   - Run `setup.bat` (opens `file://` mode).
+
+2. Optional HTTP mode (useful for service worker/PWA checks):
    ```batch
-   setup.bat
+   setup.bat --serve
    ```
 
-2. Open http://localhost:8080/index.html
+3. If using HTTP mode, open http://localhost:8080/index.html
 
-3. View enriched data in:
+4. View enriched data in:
    - Classes tab → Modal editor shows class/kit traits
    - Items/Weapons/Armour (if UI implements trait display)
 
@@ -140,7 +144,7 @@ After running `setup-injectors.bat`:
 ## Windows Batch vs PowerShell
 
 ### Why both?
-- **setup.bat** - Starts HTTP server (Python 3 preferred, PowerShell fallback)
+- **setup.bat** - Launches file-first by default; use `--serve` for optional HTTP server mode
 - **setup-injectors.bat** - Runs trait injectors (PowerShell 5.1+)
 
 ### Why wrap PowerShell in batch?

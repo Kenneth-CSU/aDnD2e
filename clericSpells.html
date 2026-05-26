@@ -86,7 +86,7 @@ function del(i){if(confirm('Delete?')){data.splice(i,1);localStorage.setItem(DB,
 function modalDel(){const i=document.getElementById('edit-idx').value;if(i==='')return;del(+i);}
 function saveLocal(){localStorage.setItem(DB,JSON.stringify(data));alert('Cleric spells saved to browser cache.');}
 function loadLocal(){const s=localStorage.getItem(DB);if(!s){alert('No local cleric spell cache found.');return;}try{const parsed=JSON.parse(s);data=Array.isArray(parsed)?parsed:[];render();alert('Cleric spells loaded from browser cache.');}catch(e){console.error('Invalid local cleric spell cache:',e);alert('Local cleric spell cache is invalid.');}}
-async function refreshDefaults(){try{const r=await fetch(PATH);if(!r.ok) throw new Error(`HTTP ${r.status} loading ${PATH}`);const loaded=await r.json();data=Array.isArray(loaded)?loaded:[];localStorage.setItem(DB,JSON.stringify(data));render();alert('Cleric spells refreshed from defaults.');}catch(e){console.error('Failed to refresh cleric spell defaults:',e);data=CORE_DATA.map(sp=>({...sp}));render();alert('Fetch failed; showing built-in core cleric spell entries. Start server with setup.bat/setup.sh to load full data.');}}
+async function refreshDefaults(){try{const r=await fetch(PATH);if(!r.ok) throw new Error(`HTTP ${r.status} loading ${PATH}`);const loaded=await r.json();data=Array.isArray(loaded)?loaded:[];localStorage.setItem(DB,JSON.stringify(data));render();alert('Cleric spells refreshed from defaults.');}catch(e){console.error('Failed to refresh cleric spell defaults:',e);data=CORE_DATA.map(sp=>({...sp}));render();alert('Fetch failed; showing built-in core cleric spell entries. Optional HTTP mode is available via setup.bat --serve/setup.sh --serve.');}}
 load();
 </script>
 </body>

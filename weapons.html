@@ -87,7 +87,7 @@ function del(i){if(confirm('Delete?')){data.splice(i,1);localStorage.setItem(DB,
 function modalDel(){const i=document.getElementById('edit-idx').value;if(i==='')return;del(+i);}
 function saveLocal(){localStorage.setItem(DB,JSON.stringify(data));alert('Weapons saved to browser cache.');}
 function loadLocal(){const s=localStorage.getItem(DB);if(!s){alert('No local weapons cache found.');return;}try{const parsed=JSON.parse(s);data=Array.isArray(parsed)?parsed:[];render();alert('Weapons loaded from browser cache.');}catch(e){console.error('Invalid local weapons cache:',e);alert('Local weapons cache is invalid.');}}
-async function refreshDefaults(){try{const r=await fetch(PATH);if(!r.ok) throw new Error(`HTTP ${r.status} loading ${PATH}`);const loaded=await r.json();data=Array.isArray(loaded)?loaded:[];localStorage.setItem(DB,JSON.stringify(data));render();alert('Weapons refreshed from defaults.');}catch(e){console.error('Failed to refresh weapons defaults:',e);data=CORE_DATA.map(w=>({...w}));render();alert('Fetch failed; showing built-in core weapon entries. Start server with setup.bat/setup.sh to load full data.');}}
+async function refreshDefaults(){try{const r=await fetch(PATH);if(!r.ok) throw new Error(`HTTP ${r.status} loading ${PATH}`);const loaded=await r.json();data=Array.isArray(loaded)?loaded:[];localStorage.setItem(DB,JSON.stringify(data));render();alert('Weapons refreshed from defaults.');}catch(e){console.error('Failed to refresh weapons defaults:',e);data=CORE_DATA.map(w=>({...w}));render();alert('Fetch failed; showing built-in core weapon entries. Optional HTTP mode is available via setup.bat --serve/setup.sh --serve.');}}
 load();
 </script>
 </body>

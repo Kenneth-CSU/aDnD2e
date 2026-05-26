@@ -210,7 +210,7 @@ async function refreshDefaults() {
         console.error('Failed to refresh races defaults:', e);
         data = CORE_DATA.map(r => ({ ...r }));
         render();
-        alert('Fetch failed; showing built-in core race entries. Start server with setup.bat/setup.sh to load full data.');
+        alert('Fetch failed; showing built-in core race entries. Optional HTTP mode is available via setup.bat --serve/setup.sh --serve.');
     }
 }
 load();

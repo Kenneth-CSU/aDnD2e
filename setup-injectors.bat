@@ -97,6 +97,7 @@ echo   - data\weapons.json
 echo   - data\items.json
 echo   - data\armour.json
 echo.
-echo You can now run setup.bat to start the HTTP server
+echo You can now run setup.bat to launch index.html in file-first mode
+echo ^(optional HTTP mode: setup.bat --serve^)
 echo.
 pause

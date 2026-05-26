@@ -1,6 +1,12 @@
 # aDnD2e
 adnd 2nd edition CS
 
+## Quick Start (File-First)
+
+1. Open `index.html` directly in your browser (`file://` mode works).
+2. Optional HTTP mode: run `./setup.sh --serve` (macOS/Linux) or `setup.bat --serve` (Windows) and then open `http://localhost:8080/index.html`.
+3. Use HTTP mode only when needed (for example, service worker/PWA validation).
+
 ## Item Metadata Expansion
 
 The project now includes expanded gameplay metadata for equipment in:

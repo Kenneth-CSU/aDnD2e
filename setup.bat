@@ -1,6 +1,18 @@
 @echo off
 setlocal enabledelayedexpansion
-echo Starting AD^&D 2e Mini-Site...
+set "ROOT=%~dp0"
+set "INDEX_PATH=%ROOT%index.html"
+set "INDEX_URL=file:///%INDEX_PATH:\=/%"
+
+echo Launching AD^&D 2e ^(file-first mode^)...
+start "" "%INDEX_URL%"
+
+if /I not "%~1"=="--serve" (
+    echo Tip: run setup.bat --serve to start optional HTTP mode ^(useful for service worker/PWA checks^).
+    goto :eof
+)
+
+echo Starting optional HTTP mode...
 echo Open http://localhost:8080/index.html in your browser
 
 REM Test py launcher first (only real if it outputs a version string)
@@ -37,5 +49,6 @@ if %errorlevel%==0 (
 )
 
 echo Neither a working Python 3 nor PowerShell was found.
-echo Install PowerShell 5.1+ or Python 3, then run setup.bat again.
+echo Install PowerShell 5.1+ or Python 3, then run setup.bat --serve again.
+echo You can still use setup.bat without --serve for direct file:// launch mode.
 pause
