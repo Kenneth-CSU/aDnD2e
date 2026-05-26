@@ -34,9 +34,11 @@
             .modal-form-grid { grid-template-columns: 1fr; }
         }
     </style>
+    <link rel="stylesheet" href="styles/shared.css">
+    <link rel="manifest" href="manifest.json">
 </head>
 <body>
-<nav><a href="index.html">Character</a><a href="races.html">Races</a><a href="classes.html">Classes</a><a href="wizardSpells.html">Wizard Spells</a><a href="clericSpells.html">Cleric Spells</a><a href="weapons.html">Weapons</a><a href="armour.html">Armour</a><a href="items.html">Items</a><a href="itemMechanics.html">Item Mechanics</a><a href="proficiencies.html">Proficiencies</a><a href="combat.html">Combat</a><a href="crafting.html">Crafting</a><a href="campaign.html" class="current">Campaign</a><a href="admin.html">Admin</a></nav>
+<div id="nav-root"></div>
 <header><h1>Campaign Journal & DM Notes</h1><div><button onclick="save()">Save</button><button onclick="loadFromStore()">Load</button><button onclick="refreshPage()">Refresh</button></div></header>
 <div id="content">
     <section class="panel">
@@ -48,6 +50,9 @@
             <button type="button" onclick="openCampaignCharacterModal('add')">+ Add</button>
             <button type="button" onclick="openCampaignCharacterModal('edit')">Edit</button>
             <button type="button" class="danger" onclick="deleteCampaignCharacter()">Delete</button>
+            <button type="button" onclick="exportCampaignCharacters()">Export</button>
+            <button type="button" onclick="triggerCampaignImport()">Import</button>
+            <input id="camp-import-file" type="file" accept="application/json,.json" style="display:none;" onchange="importCampaignCharacters(this)">
             <span id="camp-char-msg" class="small-note"></span>
         </div>
     </section>
@@ -127,6 +132,24 @@
         </div>
     </div>
 </div>
+<script src="scripts/nav.js"></script>
+<script src="data/armour.js"></script>
+<script src="data/armourTraitTrace.js"></script>
+<script src="data/bookCorpusTrace.js"></script>
+<script src="data/classTraitTrace.js"></script>
+<script src="data/classes.js"></script>
+<script src="data/clericSpells.js"></script>
+<script src="data/itemClassifications.js"></script>
+<script src="data/items.js"></script>
+<script src="data/itemsTraitTrace.js"></script>
+<script src="data/proficiencies.js"></script>
+<script src="data/races.js"></script>
+<script src="data/weaponProficiencies.js"></script>
+<script src="data/weapons.js"></script>
+<script src="data/weaponsTraitTrace.js"></script>
+<script src="data/wizardSpells.js"></script>
+<script src="scripts/local-default-data.js"></script>
+<script src="scripts/file-fetch-shim.js"></script>
 <script>
 let campaignCharData = null;
 let campaignWeaponChoices = [];
@@ -138,6 +161,7 @@ const CAMP_CHAR_ROSTER_KEY = 'adnd_char_roster';
 const CAMP_CHAR_ACTIVE_ID_KEY = 'adnd_active_char_id';
 const CAMP_CHAR_DATA_PREFIX = 'adnd_char_data_';
 const CAMP_CHAR_LEGACY_KEY = 'adnd_char_data';
+const CAMP_CHAR_SCHEMA_VERSION = 1;
 
 function campaignGenerateId() {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -175,7 +199,7 @@ function campaignEnsureId(data) {
 }
 
 function campaignDefaultCharacter() {
-    return {
+    return campaignMigrateCharacter({
         id: campaignGenerateId(),
         name: '',
         race: 'Human',
@@ -186,7 +210,38 @@ function campaignDefaultCharacter() {
         gp: 0,
         stats: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10, STR_Pct: 0 },
         proficiencies: { weapons: [], nwps: [] }
-    };
+    });
+}
+
+function campaignMigrateCharacter(source, forcedId) {
+    const migrated = (source && typeof source === 'object') ? source : {};
+    migrated.schemaVersion = Math.max(1, parseInt(migrated.schemaVersion, 10) || 1);
+    if (migrated.schemaVersion < CAMP_CHAR_SCHEMA_VERSION) {
+        migrated.schemaVersion = CAMP_CHAR_SCHEMA_VERSION;
+    }
+    migrated.id = forcedId || campaignEnsureId(migrated);
+    migrated.name = String(migrated.name || '');
+    migrated.race = String(migrated.race || 'Human');
+    migrated.class = String(migrated.class || 'Fighter');
+    migrated.kit = String(migrated.kit || '');
+    migrated.level = Math.max(1, parseInt(migrated.level, 10) || 1);
+    migrated.hp = migrated.hp && typeof migrated.hp === 'object' ? migrated.hp : { cur: 10, max: 10 };
+    migrated.hp.cur = Math.max(0, parseInt(migrated.hp.cur, 10) || 0);
+    migrated.hp.max = Math.max(migrated.hp.cur, parseInt(migrated.hp.max, 10) || 10);
+    migrated.gp = Math.max(0, parseInt(migrated.gp, 10) || 0);
+    migrated.stats = migrated.stats && typeof migrated.stats === 'object'
+        ? migrated.stats
+        : { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10, STR_Pct: 0 };
+    ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(stat => {
+        migrated.stats[stat] = Math.max(1, Math.min(25, parseInt(migrated.stats[stat], 10) || 10));
+    });
+    migrated.stats.STR_Pct = Math.max(0, Math.min(100, parseInt(migrated.stats.STR_Pct, 10) || 0));
+    if (!migrated.proficiencies || typeof migrated.proficiencies !== 'object') {
+        migrated.proficiencies = { weapons: [], nwps: [] };
+    }
+    if (!Array.isArray(migrated.proficiencies.weapons)) migrated.proficiencies.weapons = [];
+    if (!Array.isArray(migrated.proficiencies.nwps)) migrated.proficiencies.nwps = [];
+    return migrated;
 }
 
 function campaignGetSelectedCharacterId() {
@@ -206,6 +261,7 @@ function campaignEnsureRosterMigration() {
             } catch (e) {}
         }
         if (!seed || typeof seed !== 'object') seed = campaignDefaultCharacter();
+        seed = campaignMigrateCharacter(seed);
         const id = campaignEnsureId(seed);
         localStorage.setItem(campaignStorageKey(id), JSON.stringify(seed));
         localStorage.setItem(CAMP_CHAR_ACTIVE_ID_KEY, id);
@@ -267,27 +323,7 @@ function normalizeProfShape() {
 }
 
 function normalizeCharacterShape() {
-    if (!campaignCharData || typeof campaignCharData !== 'object') {
-        campaignCharData = {};
-    }
-    campaignEnsureId(campaignCharData);
-    campaignCharData.name = String(campaignCharData.name || '');
-    campaignCharData.race = String(campaignCharData.race || 'Human');
-    campaignCharData.class = String(campaignCharData.class || 'Fighter');
-    campaignCharData.kit = String(campaignCharData.kit || '');
-    campaignCharData.level = Math.max(1, parseInt(campaignCharData.level, 10) || 1);
-    if (!campaignCharData.hp || typeof campaignCharData.hp !== 'object') {
-        campaignCharData.hp = { cur: 10, max: 10 };
-    }
-    campaignCharData.hp.cur = Math.max(0, parseInt(campaignCharData.hp.cur, 10) || 0);
-    campaignCharData.gp = Math.max(0, parseInt(campaignCharData.gp, 10) || 0);
-    if (!campaignCharData.stats || typeof campaignCharData.stats !== 'object') {
-        campaignCharData.stats = { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10, STR_Pct: 0 };
-    }
-    ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(stat => {
-        campaignCharData.stats[stat] = Math.max(1, Math.min(25, parseInt(campaignCharData.stats[stat], 10) || 10));
-    });
-    campaignCharData.stats.STR_Pct = Math.max(0, Math.min(100, parseInt(campaignCharData.stats.STR_Pct, 10) || 0));
+    campaignCharData = campaignMigrateCharacter(campaignCharData);
 }
 
 async function loadReferenceLists() {
@@ -461,6 +497,7 @@ function saveCampaignProgression() {
     campaignCharData.stats.STR_Pct = Math.max(0, Math.min(100, parseInt(document.getElementById('camp-str-pct').value, 10) || 0));
 
     const id = campaignUpsertRosterFromCurrent();
+    campaignCharData = campaignMigrateCharacter(campaignCharData, id);
     localStorage.setItem(campaignStorageKey(id), JSON.stringify(campaignCharData));
     localStorage.setItem(CAMP_CHAR_LEGACY_KEY, JSON.stringify(campaignCharData));
     document.getElementById('camp-prog-msg').textContent = 'Progression saved to character data.';
@@ -477,7 +514,7 @@ function splitCampaignHoards() {
 
     let data = null;
     try {
-        data = JSON.parse(raw);
+        data = campaignMigrateCharacter(JSON.parse(raw), selectedId);
     } catch (e) {
         document.getElementById('camp-prog-msg').textContent = 'Character data is invalid JSON.';
         return;
@@ -716,20 +753,17 @@ function saveCampaignCharacterModal() {
             data = campaignDefaultCharacter();
         }
     }
+    data = campaignMigrateCharacter(data, id);
     data.id = id;
     data.name = String(document.getElementById('camp-character-modal-name').value || '').trim();
     data.race = String(document.getElementById('camp-character-modal-race').value || 'Human');
     data.class = String(document.getElementById('camp-character-modal-class').value || 'Fighter');
     data.kit = String(document.getElementById('camp-character-modal-kit').value || '').trim();
     data.level = Math.max(1, Math.min(30, parseInt(document.getElementById('camp-character-modal-level').value, 10) || 1));
-    data.hp = data.hp && typeof data.hp === 'object' ? data.hp : { cur: 10, max: 10 };
     data.hp.cur = Math.max(0, parseInt(document.getElementById('camp-character-modal-hp-cur').value, 10) || 0);
     if (!Number.isFinite(data.hp.max) || data.hp.max < data.hp.cur) data.hp.max = data.hp.cur;
     data.gp = Math.max(0, parseInt(document.getElementById('camp-character-modal-gp').value, 10) || 0);
-    data.stats = data.stats && typeof data.stats === 'object' ? data.stats : { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10, STR_Pct: 0 };
-    if (!data.proficiencies || typeof data.proficiencies !== 'object') data.proficiencies = { weapons: [], nwps: [] };
-    if (!Array.isArray(data.proficiencies.weapons)) data.proficiencies.weapons = [];
-    if (!Array.isArray(data.proficiencies.nwps)) data.proficiencies.nwps = [];
+    data = campaignMigrateCharacter(data, id);
 
     localStorage.setItem(campaignStorageKey(id), JSON.stringify(data));
 
@@ -767,6 +801,93 @@ function deleteCampaignCharacter() {
 function deleteCampaignCharacterFromModal() {
     closeCampaignCharacterModal();
     deleteCampaignCharacter();
+}
+
+function exportCampaignCharacters() {
+    const { roster } = campaignEnsureRosterMigration();
+    const activeId = localStorage.getItem(CAMP_CHAR_ACTIVE_ID_KEY) || (roster[0] && roster[0].id) || '';
+    const characters = (roster || []).map(entry => {
+        const raw = localStorage.getItem(campaignStorageKey(entry.id));
+        if (!raw) return null;
+        try {
+            return campaignMigrateCharacter(JSON.parse(raw), entry.id);
+        } catch (e) {
+            return null;
+        }
+    }).filter(Boolean);
+
+    const payload = {
+        exportVersion: 1,
+        exportedAt: new Date().toISOString(),
+        activeId,
+        roster: roster || [],
+        characters
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    link.download = `adnd2e-characters-${stamp}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(link.href);
+    document.getElementById('camp-char-msg').textContent = `Exported ${characters.length} character(s).`;
+}
+
+function triggerCampaignImport() {
+    const input = document.getElementById('camp-import-file');
+    if (!input) return;
+    input.value = '';
+    input.click();
+}
+
+function importCampaignCharacters(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const importedCharacters = Array.isArray(parsed.characters) ? parsed.characters : [];
+            const importedRoster = Array.isArray(parsed.roster) ? parsed.roster : [];
+            const existingRoster = campaignReadRoster();
+            const existingIds = new Set(existingRoster.map(entry => entry.id));
+            let added = 0;
+
+            importedCharacters.forEach(rawChar => {
+                const migrated = campaignMigrateCharacter(rawChar);
+                let targetId = migrated.id;
+                while (existingIds.has(targetId)) {
+                    targetId = campaignGenerateId();
+                }
+                migrated.id = targetId;
+                localStorage.setItem(campaignStorageKey(targetId), JSON.stringify(migrated));
+                const rosterEntry = importedRoster.find(entry => entry && entry.id === rawChar.id);
+                existingRoster.push({ id: targetId, name: String((rosterEntry && rosterEntry.name) || migrated.name || '') });
+                existingIds.add(targetId);
+                added += 1;
+            });
+
+            if (added === 0) {
+                document.getElementById('camp-char-msg').textContent = 'Import file had no valid characters.';
+                return;
+            }
+
+            campaignWriteRoster(existingRoster);
+            const nextActive = parsed.activeId && existingIds.has(parsed.activeId)
+                ? parsed.activeId
+                : existingRoster[existingRoster.length - 1].id;
+            localStorage.setItem(CAMP_CHAR_ACTIVE_ID_KEY, nextActive);
+            renderCampaignCharacterSelect(existingRoster, nextActive);
+            loadCampaignWeaponProficiencies();
+            document.getElementById('camp-char-msg').textContent = `Imported ${added} character(s).`;
+        } catch (e) {
+            console.error('Failed importing character backup:', e);
+            document.getElementById('camp-char-msg').textContent = 'Import failed: invalid JSON.';
+        }
+    };
+    reader.readAsText(file);
 }
 
 function load(){const s=localStorage.getItem('campaignNotes');if(s)document.getElementById('camp-notes').value=s;loadCampaignWeaponProficiencies();}

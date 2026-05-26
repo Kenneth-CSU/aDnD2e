@@ -110,6 +110,15 @@ async function fetchJsonData(storageKey, filePath, validator) {
             console.error(`Failed to parse cached ${storageKey}, trying data file:`, e);
         }
     }
+
+    if (typeof window.getAdndDefaultData === 'function') {
+        try {
+            const embedded = window.getAdndDefaultData(filePath);
+            if (validator(embedded)) return embedded;
+        } catch (e) {
+            console.error(`Failed to load embedded default for ${filePath}:`, e);
+        }
+    }
     try {
         const r = await fetch(filePath);
         if (!r.ok) throw new Error(`HTTP ${r.status} loading ${filePath}`);

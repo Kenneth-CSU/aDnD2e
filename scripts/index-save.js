@@ -7,7 +7,61 @@ const CHAR_ROSTER_KEY = 'adnd_char_roster';
 const CHAR_ACTIVE_ID_KEY = 'adnd_active_char_id';
 const CHAR_DATA_PREFIX = 'adnd_char_data_';
 const LEGACY_CHAR_KEY = 'adnd_char_data';
+const CHAR_SCHEMA_VERSION = 1;
 let charSwitchStatusTimer = null;
+
+function migrateCharacterData(source, forcedId) {
+    const fallbackKit = (typeof DEFAULT_KIT_NAME === 'string' ? DEFAULT_KIT_NAME : 'Kit 0');
+    const migrated = (source && typeof source === 'object') ? source : {};
+
+    migrated.schemaVersion = Math.max(1, parseInt(migrated.schemaVersion, 10) || 1);
+    if (migrated.schemaVersion < CHAR_SCHEMA_VERSION) {
+        migrated.schemaVersion = CHAR_SCHEMA_VERSION;
+    }
+
+    if (forcedId && typeof forcedId === 'string') {
+        migrated.id = forcedId;
+    } else if (!migrated.id || typeof migrated.id !== 'string') {
+        migrated.id = generateCharacterId();
+    }
+
+    migrated.name = String(migrated.name || '');
+    migrated.race = String(migrated.race || 'Human');
+    migrated.class = String(migrated.class || 'Fighter');
+    migrated.kit = String(migrated.kit || fallbackKit);
+    migrated.level = Math.max(1, parseInt(migrated.level, 10) || 1);
+    migrated.hp = (migrated.hp && typeof migrated.hp === 'object') ? migrated.hp : { cur: 10, max: 10 };
+    migrated.hp.cur = Math.max(0, parseInt(migrated.hp.cur, 10) || 0);
+    migrated.hp.max = Math.max(migrated.hp.cur, parseInt(migrated.hp.max, 10) || 10);
+    migrated.notes = String(migrated.notes || '');
+    migrated.gp = Math.max(0, parseInt(migrated.gp, 10) || 0);
+    migrated.encumMode = String(migrated.encumMode || 'off');
+    migrated.stats = (migrated.stats && typeof migrated.stats === 'object')
+        ? migrated.stats
+        : { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10, STR_Pct: 0 };
+    ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(stat => {
+        migrated.stats[stat] = Math.max(1, Math.min(25, parseInt(migrated.stats[stat], 10) || 10));
+    });
+    migrated.stats.STR_Pct = Math.max(0, Math.min(100, parseInt(migrated.stats.STR_Pct, 10) || 0));
+
+    if (!migrated.proficiencies || typeof migrated.proficiencies !== 'object') {
+        migrated.proficiencies = { weapons: [], nwps: [] };
+    }
+    if (!Array.isArray(migrated.proficiencies.weapons)) migrated.proficiencies.weapons = [];
+    if (!Array.isArray(migrated.proficiencies.nwps)) migrated.proficiencies.nwps = [];
+
+    if (!migrated.equipment || typeof migrated.equipment !== 'object') {
+        migrated.equipment = { armor: 'None', shield: 'None', magicBonus: 0, worn: {}, containers: [], loose: [] };
+    }
+    if (!migrated.henchmen) migrated.henchmen = [];
+    if (!migrated.companions) migrated.companions = [];
+    if (!migrated.stronghold || typeof migrated.stronghold !== 'object') migrated.stronghold = { storage: { containers: [] } };
+    if (!migrated.treasureHoards) migrated.treasureHoards = [{ id: 'hoard-default', name: 'Main Hoard', containers: [] }];
+    if (!migrated.spellComponents) migrated.spellComponents = { containers: [] };
+    if (typeof migrated.classificationNeedsReview !== 'boolean') migrated.classificationNeedsReview = false;
+
+    return migrated;
+}
 
 function setCharacterSwitchStatus(message, isError) {
     const el = document.getElementById('char-switch-status');
@@ -75,7 +129,7 @@ function ensureCharacterRosterMigration() {
             }
         }
 
-        const seed = legacy && typeof legacy === 'object' ? legacy : charData;
+        const seed = migrateCharacterData(legacy && typeof legacy === 'object' ? legacy : charData);
         const id = ensureCharacterId(seed);
         localStorage.setItem(getCharacterStorageKey(id), JSON.stringify(seed));
         localStorage.setItem(CHAR_ACTIVE_ID_KEY, id);
@@ -129,6 +183,7 @@ function saveCharacter() {
     syncLegacyEquipmentFields();
     ensureCharacterRosterMigration();
     ensureCharacterId(charData);
+    charData = migrateCharacterData(charData);
     charData.name  = document.getElementById('char-name').value;
     charData.hp.cur = parseInt(document.getElementById('hp-cur').value) || 0;
     charData.notes = document.getElementById('char-notes').value;
@@ -165,7 +220,7 @@ function loadCharacter(requestedId) {
         return;
     }
 
-    charData = loaded;
+    charData = migrateCharacterData(loaded, charId);
     ensureCharacterId(charData);
     if (charData.id !== charId) {
         charData.id = charId;
@@ -215,6 +270,7 @@ function resetCharacter() {
         loadCharacter(nextRoster[0].id);
         setCharacterSwitchStatus('Character deleted. Switched to next.');
     } else {
+        charData = migrateCharacterData(charData);
         charData.id = generateCharacterId();
         charData.name = '';
         charData.race = 'Human';

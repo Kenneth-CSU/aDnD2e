@@ -305,25 +305,12 @@
         
         .hidden { display: none !important; }
     </style>
+    <link rel="stylesheet" href="styles/shared.css">
+    <link rel="manifest" href="manifest.json">
 </head>
 <body>
 
-<nav>
-    <a href="index.html" class="current">Character</a>
-    <a href="races.html">Races</a>
-    <a href="classes.html">Classes</a>
-    <a href="wizardSpells.html">Wizard Spells</a>
-    <a href="clericSpells.html">Cleric Spells</a>
-    <a href="weapons.html">Weapons</a>
-    <a href="armour.html">Armour</a>
-    <a href="items.html">Items</a>
-    <a href="itemMechanics.html">Item Mechanics</a>
-    <a href="proficiencies.html">Proficiencies</a>
-    <a href="combat.html">Combat</a>
-    <a href="crafting.html">Crafting</a>
-    <a href="campaign.html">Campaign</a>
-    <a href="admin.html">Admin</a>
-</nav>
+<div id="nav-root"></div>
 
 <header>
     <h1>AD&D 2nd Ed. Sheet</h1>
@@ -727,6 +714,24 @@
 </div>
 
 <!-- Load order matters: data → loaders → items → char → calc → equip → prof → features → dice → save -->
+<script src="scripts/nav.js"></script>
+<script src="data/armour.js"></script>
+<script src="data/armourTraitTrace.js"></script>
+<script src="data/bookCorpusTrace.js"></script>
+<script src="data/classTraitTrace.js"></script>
+<script src="data/classes.js"></script>
+<script src="data/clericSpells.js"></script>
+<script src="data/itemClassifications.js"></script>
+<script src="data/items.js"></script>
+<script src="data/itemsTraitTrace.js"></script>
+<script src="data/proficiencies.js"></script>
+<script src="data/races.js"></script>
+<script src="data/weaponProficiencies.js"></script>
+<script src="data/weapons.js"></script>
+<script src="data/weaponsTraitTrace.js"></script>
+<script src="data/wizardSpells.js"></script>
+<script src="scripts/local-default-data.js"></script>
+<script src="scripts/file-fetch-shim.js"></script>
 <script src="scripts/index-data.js"></script>
 <script src="scripts/index-loaders.js"></script>
 <script src="scripts/index-items.js"></script>
@@ -737,5 +742,14 @@
 <script src="scripts/index-features.js"></script>
 <script src="scripts/index-dice.js"></script>
 <script src="scripts/index-save.js"></script>
+<script>
+if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+            console.error('Service worker registration failed:', err);
+        });
+    });
+}
+</script>
 </body>
 </html>

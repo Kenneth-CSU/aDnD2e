@@ -1,0 +1,10 @@
+{
+  "name": "AD&D 2e Toolkit",
+  "short_name": "aDnD2e",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4e4bc",
+  "theme_color": "#5c4033",
+  "description": "Offline-capable AD&D 2e character and campaign toolkit."
+}
