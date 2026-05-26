@@ -37,24 +37,11 @@
             .span-2 { grid-column: auto; }
         }
     </style>
+    <link rel="stylesheet" href="styles/shared.css">
+    <link rel="manifest" href="manifest.json">
 </head>
 <body>
-<nav>
-    <a href="index.html">Character</a>
-    <a href="races.html">Races</a>
-    <a href="classes.html">Classes</a>
-    <a href="wizardSpells.html">Wizard Spells</a>
-    <a href="clericSpells.html">Cleric Spells</a>
-    <a href="weapons.html">Weapons</a>
-    <a href="armour.html">Armour</a>
-    <a href="items.html">Items</a>
-    <a href="itemMechanics.html" class="current">Item Mechanics</a>
-    <a href="proficiencies.html">Proficiencies</a>
-    <a href="combat.html">Combat</a>
-    <a href="crafting.html">Crafting</a>
-    <a href="campaign.html">Campaign</a>
-    <a href="admin.html">Admin</a>
-</nav>
+<div id="nav-root"></div>
 
 <main>
     <h1 style="margin: 0;">Item Mechanics Catalog</h1>
@@ -174,6 +161,24 @@
     </div>
 </div>
 
+<script src="scripts/nav.js"></script>
+<script src="data/armour.js"></script>
+<script src="data/armourTraitTrace.js"></script>
+<script src="data/bookCorpusTrace.js"></script>
+<script src="data/classTraitTrace.js"></script>
+<script src="data/classes.js"></script>
+<script src="data/clericSpells.js"></script>
+<script src="data/itemClassifications.js"></script>
+<script src="data/items.js"></script>
+<script src="data/itemsTraitTrace.js"></script>
+<script src="data/proficiencies.js"></script>
+<script src="data/races.js"></script>
+<script src="data/weaponProficiencies.js"></script>
+<script src="data/weapons.js"></script>
+<script src="data/weaponsTraitTrace.js"></script>
+<script src="data/wizardSpells.js"></script>
+<script src="scripts/local-default-data.js"></script>
+<script src="scripts/file-fetch-shim.js"></script>
 <script>
 const KEYS = {
     items: 'itemsDB',

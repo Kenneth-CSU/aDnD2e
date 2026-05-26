@@ -28,6 +28,18 @@ It loads and saves via browser localStorage keys:
 - `armourDB`
 - `itemClassificationsDB`
 
+## Local-First Runtime (Option A)
+
+This repository now includes local-first runtime hardening:
+
+- `data/*.js` companion files that expose embedded default datasets on `window.*`
+- shared navigation renderer (`scripts/nav.js`) used by all pages
+- shared CSS (`styles/shared.css`) with mobile/touch-target improvements
+- `scripts/local-default-data.js` + `scripts/file-fetch-shim.js` for `file://` fallback data loading
+- campaign character export/import backup controls
+- character schema versioning + migration (`schemaVersion`)
+- PWA scaffold (`manifest.json`, `sw.js`) with service worker registration on `index.html`
+
 ## Books Corpus Trace
 
 `data/bookCorpusTrace.json` stores item/weapon/armour name hit counts and sample snippets from the books corpus (`books/FullTextSearch.txt`).

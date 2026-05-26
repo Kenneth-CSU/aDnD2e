@@ -356,6 +356,7 @@ const THIEF_INCREASE = {
 
 // State
 let charData = {
+    schemaVersion: 1,
     id: "",
     name: "", race: "Human", class: "Fighter", kit: DEFAULT_KIT_NAME, level: 1,
     stats: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10, STR_Pct: 0 },

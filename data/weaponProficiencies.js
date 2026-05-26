@@ -1,0 +1,31 @@
+// Auto-generated from data/weaponProficiencies.json.
+// Source of truth remains the JSON file.
+window.ADND_DEFAULT_WEAPON_PROFICIENCIES = [
+  "Axe",
+  "Bastard Sword",
+  "Blowgun",
+  "Bow",
+  "Club",
+  "Crossbow",
+  "Dagger",
+  "Dart",
+  "Flail",
+  "Halberd",
+  "Javelin",
+  "Katana",
+  "Lance",
+  "Long Sword",
+  "Mace",
+  "Pick",
+  "Polearm",
+  "Scimitar",
+  "Scythe",
+  "Short Sword",
+  "Sickle",
+  "Sling",
+  "Spear",
+  "Staff",
+  "Trident",
+  "Two-Handed Sword",
+  "War Hammer"
+];
